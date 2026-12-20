@@ -16,6 +16,7 @@ class ExpenseWidget : AppWidgetProvider() {
     companion object {
         const val ACTION_TOGGLE_PAID = "com.kharcha.tracker.widget.ACTION_TOGGLE_PAID"
         const val ACTION_REFRESH = "com.kharcha.tracker.widget.ACTION_REFRESH"
+        const val EXTRA_SHOW_PAID = "show_paid"
         private const val PREFS_NAME = "com.kharcha.tracker.widget.prefs"
         private const val PREF_SHOW_PAID = "show_paid_"
         private const val IMMUTABLE = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -40,6 +41,7 @@ class ExpenseWidget : AppWidgetProvider() {
 
             val svc = Intent(ctx, ExpenseWidgetService::class.java).apply {
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                putExtra(EXTRA_SHOW_PAID, showPaid)
                 data = Uri.parse(toUri(Intent.URI_INTENT_SCHEME)) // unique per widget so adapters are not shared
             }
             views.setRemoteAdapter(R.id.widget_list, svc)

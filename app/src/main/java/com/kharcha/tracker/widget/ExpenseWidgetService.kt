@@ -25,9 +25,9 @@ import java.time.temporal.ChronoUnit
 
 class ExpenseWidgetService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
-        Factory(applicationContext, intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID))
+        Factory(applicationContext, intent.getBooleanExtra(ExpenseWidget.EXTRA_SHOW_PAID, false))
 
-    private class Factory(private val ctx: Context, private val widgetId: Int) : RemoteViewsFactory {
+    private class Factory(private val ctx: Context, private val showPaid: Boolean) : RemoteViewsFactory {
         private var items: List<ScheduledExpenseEntity> = emptyList()
         private var heads: Map<Long, String> = emptyMap()
         private val dayFmt = DateTimeFormatter.ofPattern("dd MMM")
@@ -40,7 +40,7 @@ class ExpenseWidgetService : RemoteViewsService() {
                     val db = EntryPointAccessors.fromApplication(ctx, AppEntryPoint::class.java).db()
                     val dao = db.scheduledExpenseDao()
                     dao.rollPaidMonthly()
-                    items = if (ExpenseWidget.showPaid(ctx, widgetId)) {
+                    items = if (showPaid) {
                         dao.observeAll().first().sortedWith(compareBy<ScheduledExpenseEntity> { it.notified }.thenBy { it.scheduledAt })
                     } else dao.getPending()
                     heads = db.categoryDao().observeAll().first().associate { it.id to it.name }
@@ -58,7 +58,7 @@ class ExpenseWidgetService : RemoteViewsService() {
             val days = ChronoUnit.DAYS.between(LocalDate.now(zone), due.toLocalDate())
 
             val (label, colorRes) = when {
-                se.notified -> "Paid" to R.color.widget_ok
+                se.notified -> "Paid" to R.color.widget_muted
                 days < 0 -> "Overdue · ${due.format(dayFmt)}" to R.color.widget_danger
                 days == 0L -> "Today, ${due.format(timeFmt)}" to R.color.widget_warn
                 days == 1L -> "Tomorrow, ${due.format(timeFmt)}" to R.color.widget_warn
@@ -67,6 +67,11 @@ class ExpenseWidgetService : RemoteViewsService() {
             }
             val color = ContextCompat.getColor(ctx, colorRes)
 
+            val muted = ContextCompat.getColor(ctx, R.color.widget_muted)
+            val body = if (se.notified) muted else ContextCompat.getColor(ctx, R.color.widget_text)
+            val body2 = if (se.notified) muted else ContextCompat.getColor(ctx, R.color.widget_text_secondary)
+            v.setTextColor(R.id.item_amount, body)
+            v.setTextColor(R.id.item_note, body2)
             v.setTextViewText(R.id.item_amount, Money.format(se.amountMinor, se.currency))
             v.setInt(R.id.item_amount, "setPaintFlags", Paint.ANTI_ALIAS_FLAG or if (se.notified) Paint.STRIKE_THRU_TEXT_FLAG else 0)
             v.setTextViewText(R.id.item_due, if (se.isMonthly) "$label · Monthly" else label)
@@ -77,8 +82,9 @@ class ExpenseWidgetService : RemoteViewsService() {
             v.setTextViewText(R.id.item_note, detail)
             v.setViewVisibility(R.id.item_note, if (detail.isEmpty()) View.GONE else View.VISIBLE)
 
-            v.setTextViewText(R.id.item_paid, if (se.notified) "Done" else "Paid")
-            v.setTextColor(R.id.item_paid, ContextCompat.getColor(ctx, if (se.notified) R.color.widget_on_ok else R.color.widget_on_accent))
+            v.setViewVisibility(R.id.item_paid, if (se.notified) View.VISIBLE else View.GONE)
+            v.setTextViewText(R.id.item_paid, "Paid")
+            v.setTextColor(R.id.item_paid, ContextCompat.getColor(ctx, if (se.notified) R.color.widget_muted else R.color.widget_on_accent))
             v.setInt(R.id.item_paid, "setBackgroundResource", if (se.notified) R.drawable.paid_button_background_done else R.drawable.paid_button_background)
             v.setContentDescription(R.id.item_paid, if (se.notified) "Mark unpaid" else "Mark paid")
 

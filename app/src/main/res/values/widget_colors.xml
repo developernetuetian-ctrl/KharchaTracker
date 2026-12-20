@@ -12,4 +12,6 @@
     <color name="widget_warn">#9A5B00</color>
     <color name="widget_ok">#2E7D32</color>
     <color name="widget_on_ok">#FFFFFF</color>
+    <color name="widget_muted">#9C97A1</color>
+    <color name="widget_muted_bg">#DDD8E0</color>
 </resources>
