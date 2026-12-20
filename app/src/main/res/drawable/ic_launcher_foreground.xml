@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Wallet body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M20,35 h68 c2.2,0 4,1.8 4,4 v30 c0,2.2 -1.8,4 -4,4 h-68 c-2.2,0 -4,-1.8 -4,-4 v-30 c0,-2.2 1.8,-4 4,-4 z" />
+    <!-- Wallet flap -->
+    <path
+        android:fillColor="#E0E0E0"
+        android:pathData="M65,45 h27 v18 h-27 c-2.2,0 -4,-1.8 -4,-4 v-10 c0,-2.2 1.8,-4 4,-4 z" />
+    <!-- Wallet button -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M78,54 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <!-- Dollar sign or similar currency symbol representation -->
+    <path
+        android:fillColor="#4CAF50"
+        android:pathData="M35,45 v18 M30,48 h10 a2,2 0 0,0 0,-4 h-8 a2,2 0 0,1 0,-4 h10 M30,58 h10 a2,2 0 0,0 0,-4 h-8 a2,2 0 0,1 0,-4 h10" />
+</vector>

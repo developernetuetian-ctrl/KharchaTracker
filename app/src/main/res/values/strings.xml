@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KharchaTracker</string>
+
+    <string name="onb_title">Before we start</string>
+    <string name="onb_intro">Everything stays on this phone. The app has no internet permission.</string>
+    <string name="onb_receive_sms_title">Receive SMS</string>
+    <string name="onb_receive_sms_body">Lets the app see a bank message the moment it arrives, even when the app is closed. Only senders you add in Settings are read; everything else is ignored and never stored.</string>
+    <string name="onb_read_sms_title">Read SMS</string>
+    <string name="onb_read_sms_body">Used once, when you choose to import older messages from your configured senders.</string>
+    <string name="onb_notif_title">Notifications</string>
+    <string name="onb_notif_body">Shows each new transaction and lets you categorize it straight from the notification.</string>
+    <string name="onb_battery_title">Battery optimization</string>
+    <string name="onb_battery_body">Exempting the app keeps SMS capture and reminders reliable when the phone is idle.</string>
+    <string name="onb_grant">Grant permissions</string>
+    <string name="onb_battery_btn">Open battery settings</string>
+    <string name="onb_continue">Continue</string>
+
+    <string name="tab_captured">Captured</string>
+    <string name="tab_rules">Rules</string>
+    <string name="tab_settings">Settings</string>
+    <string name="demo_banner">Test SMS entries are marked [demo] in the raw text.</string>
+
+    <string name="widget_upcoming">Upcoming</string>
+    <string name="widget_refresh_icon">↻</string>
+    <string name="widget_no_expenses">No scheduled expenses</string>
+    <string name="widget_add_icon">+</string>
+    <string name="widget_label">Reminders</string>
+    <string name="widget_desc">Upcoming and recurring expenses at a glance. Tap one to edit it, tap Paid to tick it off.</string>
+    <string name="widget_empty_title">All caught up</string>
+    <string name="widget_empty_hint">Tap + to add a reminder</string>
+    <string name="widget_filter_cd">Show or hide paid reminders</string>
+    <string name="widget_refresh_cd">Refresh</string>
+    <string name="widget_add_cd">Add reminder</string>
+</resources>
