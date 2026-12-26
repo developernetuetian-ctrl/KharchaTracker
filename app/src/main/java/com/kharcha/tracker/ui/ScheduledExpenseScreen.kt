@@ -22,6 +22,14 @@ import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.kharcha.tracker.data.db.ScheduledExpenseEntity
 import com.kharcha.tracker.util.Money
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.kharcha.tracker.widget.WidgetIcons
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -104,9 +112,14 @@ fun ScheduledExpenseScreen(vm: ScheduledExpenseViewModel = hiltViewModel(), edit
             onDismiss = { 
                 showAddDialog = false
                 editingExpense = null
+            },
+            onDelete = {
+                editingExpense?.let { vm.delete(it) }
+                showAddDialog = false
+                editingExpense = null
             }
-        ) { amount, headId, note, time, isMonthly, notified ->
-            vm.schedule(amount, headId, note, time, isMonthly, notified, editingExpense?.id ?: 0L)
+        ) { amount, headId, note, time, isMonthly, notified, iconKey ->
+            vm.schedule(amount, headId, note, time, isMonthly, notified, editingExpense?.id ?: 0L, iconKey)
             showAddDialog = false
             editingExpense = null
         }
@@ -168,7 +181,8 @@ fun AddScheduledExpenseDialog(
     heads: List<com.kharcha.tracker.data.db.CategoryEntity>,
     editingExpense: ScheduledExpenseEntity? = null,
     onDismiss: () -> Unit,
-    onSave: (Long, Long?, String?, Long, Boolean, Boolean) -> Unit
+    onDelete: (() -> Unit)? = null,
+    onSave: (Long, Long?, String?, Long, Boolean, Boolean, String?) -> Unit
 ) {
     var amount by remember { 
         mutableStateOf(editingExpense?.amountMinor?.let { (it / 100.0).toString() } ?: "") 
@@ -177,6 +191,7 @@ fun AddScheduledExpenseDialog(
     var note by remember { mutableStateOf(editingExpense?.note ?: "") }
     var isMonthly by remember { mutableStateOf(editingExpense?.isMonthly ?: false) }
     var notified by remember { mutableStateOf(editingExpense?.notified ?: false) }
+    var iconKey by remember { mutableStateOf(editingExpense?.iconKey) }
     var expanded by remember { mutableStateOf(false) }
 
     val datePickerState = rememberDatePickerState(
@@ -263,6 +278,23 @@ fun AddScheduledExpenseDialog(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            Text("Widget icon", style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // First tile = automatic (follows the category's icon).
+                val autoSel = iconKey == null
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .border(if (autoSel) 2.dp else 1.dp, if (autoSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                    .clickable { iconKey = null }, contentAlignment = Alignment.Center) { Text("Auto", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                WidgetIcons.all.forEach { wi ->
+                    val sel = iconKey == wi.key
+                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .border(if (sel) 2.dp else 1.dp, if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                        .clickable { iconKey = wi.key }, contentAlignment = Alignment.Center) {
+                        Icon(androidx.compose.ui.res.painterResource(wi.drawable), wi.label, tint = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { notified = !notified }) {
                 Checkbox(checked = notified, onCheckedChange = { notified = it })
                 Text("Mark as Paid", style = MaterialTheme.typography.bodyMedium)
@@ -307,9 +339,17 @@ fun AddScheduledExpenseDialog(
                         .atZone(ZoneId.of("UTC")).toLocalDate()
                     val t = LocalTime.of(timePickerState.hour, timePickerState.minute)
                     val scheduledAt = date.atTime(t).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                    onSave(amt, headId, note.ifBlank { null }, scheduledAt, isMonthly, notified)
+                    onSave(amt, headId, note.ifBlank { null }, scheduledAt, isMonthly, notified, iconKey)
                 }
             ) { Text(if (editingExpense == null) "Schedule" else "Update") }
+
+            if (editingExpense != null && onDelete != null) {
+                TextButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    onClick = onDelete
+                ) { Text("Delete expense") }
+            }
             
             Spacer(Modifier.height(24.dp))
         }

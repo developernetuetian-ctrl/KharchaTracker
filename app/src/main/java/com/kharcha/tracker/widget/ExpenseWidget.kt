@@ -9,12 +9,18 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.RemoteViews
 import com.kharcha.tracker.R
+import com.kharcha.tracker.di.AppEntryPoint
 import com.kharcha.tracker.ui.MainActivity
+import dagger.hilt.android.EntryPointAccessors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** "Reminders" home-screen widget: a scrollable list backed by [ExpenseWidgetService]. */
 class ExpenseWidget : AppWidgetProvider() {
     companion object {
         const val ACTION_TOGGLE_PAID = "com.kharcha.tracker.widget.ACTION_TOGGLE_PAID"
+        const val ACTION_RESET = "com.kharcha.tracker.widget.ACTION_RESET"
         const val ACTION_REFRESH = "com.kharcha.tracker.widget.ACTION_REFRESH"
         const val EXTRA_SHOW_PAID = "show_paid"
         private const val PREFS_NAME = "com.kharcha.tracker.widget.prefs"
@@ -64,6 +70,7 @@ class ExpenseWidget : AppWidgetProvider() {
                 data = Uri.parse("widget://$id/$action") // distinct PendingIntent per widget and action
             }, IMMUTABLE)
             views.setOnClickPendingIntent(R.id.widget_show_paid, broadcast(ACTION_TOGGLE_PAID, id))
+            views.setOnClickPendingIntent(R.id.widget_reset, broadcast(ACTION_RESET, id))
             views.setOnClickPendingIntent(R.id.widget_refresh, broadcast(ACTION_REFRESH, id))
             return views
         }
@@ -81,6 +88,14 @@ class ExpenseWidget : AppWidgetProvider() {
                 val prefs = context.getSharedPreferences(PREFS_NAME, 0)
                 prefs.edit().putBoolean(PREF_SHOW_PAID + id, !prefs.getBoolean(PREF_SHOW_PAID + id, false)).apply()
                 onUpdate(context, AppWidgetManager.getInstance(context), intArrayOf(id))
+            }
+            intent.action == ACTION_RESET -> {
+                val pending = goAsync()
+                CoroutineScope(Dispatchers.IO).launch {
+                    runCatching { EntryPointAccessors.fromApplication(context.applicationContext, AppEntryPoint::class.java).db().scheduledExpenseDao().resetRecurringUnpaid() }
+                    refresh(context)
+                    pending.finish()
+                }
             }
             intent.action == ACTION_REFRESH -> refresh(context)
             else -> super.onReceive(context, intent)

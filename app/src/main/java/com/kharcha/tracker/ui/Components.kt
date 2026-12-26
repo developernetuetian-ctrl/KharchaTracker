@@ -72,7 +72,8 @@ fun SurfaceCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) 
     Card(
         modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    ) { Column(Modifier.padding(18.dp)) { content() } }
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) { Column(Modifier.padding(16.dp)) { content() } }
 }
 
 @Composable
@@ -98,12 +99,12 @@ data class Slice(val label: String, val value: Long, val color: Color)
 
 /** Donut with a centre label, as in the mock. */
 @Composable
-fun Donut(slices: List<Slice>, centerTop: String, centerBottom: String, modifier: Modifier = Modifier, size: Dp = 210.dp) {
+fun Donut(slices: List<Slice>, centerTop: String, centerBottom: String, modifier: Modifier = Modifier, size: Dp = 200.dp) {
     val total = slices.sumOf { it.value }.coerceAtLeast(1)
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(size)) {
-            val stroke = size.toPx() * 0.11f
+            val stroke = size.toPx() * 0.075f
             val d = this.size.minDimension - stroke
             val tl = Offset(stroke / 2, stroke / 2)
             drawArc(track, 0f, 360f, false, tl, Size(d, d), style = Stroke(stroke))
@@ -115,7 +116,7 @@ fun Donut(slices: List<Slice>, centerTop: String, centerBottom: String, modifier
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(centerTop, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(centerTop, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium)
             Caption(centerBottom)
         }
     }
@@ -128,8 +129,8 @@ fun Legend(slices: List<Slice>) {
             Row(Modifier.fillMaxWidth()) {
                 pair.forEach { s ->
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(12.dp).clip(CircleShape).background(s.color))
-                        Text("  ${s.label}", style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(s.color))
+                        Text("  ${s.label}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
                 }
                 if (pair.size == 1) Box(Modifier.weight(1f))
@@ -140,8 +141,8 @@ fun Legend(slices: List<Slice>) {
 
 @Composable
 fun ProgressBar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(8.dp).clip(CircleShape).background(color))
+    Box(modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp).clip(CircleShape).background(color))
     }
 }
 

@@ -1,17 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_surface">#1D1B20</color>
-    <color name="widget_card">#2B2930</color>
-    <color name="widget_text">#E6E0E9</color>
-    <color name="widget_text_secondary">#CAC4D0</color>
-    <color name="widget_accent">#D0BCFF</color>
-    <color name="widget_on_accent">#381E72</color>
-    <color name="widget_icon">#D0BCFF</color>
-    <color name="widget_icon_bg">#4A4458</color>
-    <color name="widget_danger">#F2B8B5</color>
-    <color name="widget_warn">#FFB74D</color>
-    <color name="widget_ok">#81C784</color>
+    <color name="widget_surface">#0E181A</color>
+    <color name="widget_border">#263436</color>
+    <color name="widget_card">#131F21</color>
+    <color name="widget_text">#E3EEEC</color>
+    <color name="widget_text_secondary">#A9B9B7</color>
+    <color name="widget_accent">#4DDCC6</color>
+    <color name="widget_on_accent">#00382F</color>
+    <color name="widget_icon">#E3EEEC</color>
+    <color name="widget_icon_bg">#1B2729</color>
+    <color name="widget_pill_bg">#0F3B37</color>
+    <color name="widget_danger">#FFB4A8</color>
+    <color name="widget_warn">#FFB95C</color>
+    <color name="widget_ok">#62E58B</color>
     <color name="widget_on_ok">#003910</color>
-    <color name="widget_muted">#8A8590</color>
-    <color name="widget_muted_bg">#3A3740</color>
+    <color name="widget_muted">#6F8280</color>
+    <color name="widget_muted_bg">#1B2729</color>
+    <color name="widget_button_bg">#26383A</color>
 </resources>

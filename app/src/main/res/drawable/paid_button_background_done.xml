@@ -4,7 +4,7 @@
     <item>
         <shape>
             <solid android:color="@color/widget_muted_bg" />
-            <corners android:radius="20dp" />
+            <corners android:radius="16dp" />
         </shape>
     </item>
 </ripple>

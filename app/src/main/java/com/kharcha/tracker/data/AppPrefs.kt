@@ -16,9 +16,13 @@ import javax.inject.Singleton
 class AppPrefs @Inject constructor(@ApplicationContext ctx: Context) {
     private val p = ctx.getSharedPreferences("kharcha_settings", Context.MODE_PRIVATE)
 
-    private val _theme = MutableStateFlow(p.getString("theme", "system") ?: "system")
+    private val _theme = MutableStateFlow(p.getString("theme", "dark") ?: "dark")
     val theme: StateFlow<String> = _theme // system | light | dark
     fun setTheme(v: String) { p.edit().putString("theme", v).apply(); _theme.value = v }
+
+    private val _dynamic = MutableStateFlow(p.getBoolean("dynamic_color", false))
+    val dynamicColor: StateFlow<Boolean> = _dynamic
+    fun setDynamicColor(v: Boolean) { p.edit().putBoolean("dynamic_color", v).apply(); _dynamic.value = v }
 
     private val _startDay = MutableStateFlow(p.getInt("month_start_day", 1))
     val monthStartDay: StateFlow<Int> = _startDay

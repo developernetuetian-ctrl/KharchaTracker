@@ -69,10 +69,16 @@ class WidgetEditActivity : FragmentActivity() {
                 val loaded by produceState<Loaded?>(null, id) { value = Loaded(if (id == 0L) null else dao.getById(id)) }
                 val l = loaded ?: return@KharchaTheme
                 if (id != 0L && l.item == null) { LaunchedEffect(Unit) { finish() }; return@KharchaTheme } // deleted meanwhile
-                AddScheduledExpenseDialog(heads = heads, editingExpense = l.item, onDismiss = { finish() }) { amount, headId, note, time, monthly, paid ->
+                AddScheduledExpenseDialog(heads = heads, editingExpense = l.item, onDismiss = { finish() }, onDelete = {
+                    lifecycleScope.launch {
+                        l.item?.let { dao.delete(it) }
+                        ExpenseWidget.refresh(applicationContext)
+                        finish()
+                    }
+                }) { amount, headId, note, time, monthly, paid, iconKey ->
                     lifecycleScope.launch {
                         val e = ScheduledExpenseEntity(id = l.item?.id ?: 0L, amountMinor = amount, currency = l.item?.currency ?: "PKR",
-                            categoryId = headId, note = note, scheduledAt = time, notified = paid, isMonthly = monthly)
+                            categoryId = headId, note = note, scheduledAt = time, notified = paid, isMonthly = monthly, iconKey = iconKey)
                         if (e.id == 0L) dao.insert(e) else dao.update(e)
                         ExpenseWidget.refresh(applicationContext)
                         finish()

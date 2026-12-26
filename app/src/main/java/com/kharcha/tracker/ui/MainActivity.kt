@@ -32,6 +32,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -162,14 +165,16 @@ private fun Shell(openPending: Boolean, openScheduled: Boolean, editId: Long = 0
             )
         },
         bottomBar = {
-            if (top == null) NavigationBar {
+            if (top == null) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
                 listOf(Icons.Filled.Home to "Home", Icons.Filled.History to "History", Icons.Filled.PieChart to "Stats", Icons.Filled.Settings to "Settings").forEachIndexed { i, (ic, l) ->
-                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(ic, l) }, label = { Text(l) })
+                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(ic, l) }, label = { Text(l, fontSize = 12.sp) },
+                        colors = NavigationBarItemDefaults.colors(indicatorColor = Color.Transparent, selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant, unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant))
                 }
             }
         },
         floatingActionButton = {
-            if (top == null && (tab == 0 || tab == 1)) FloatingActionButton(onClick = { adding = true }, containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer) {
+            if (top == null && (tab == 0 || tab == 1)) FloatingActionButton(onClick = { adding = true }, shape = androidx.compose.foundation.shape.CircleShape, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
                 Icon(Icons.Filled.Add, "Add transaction")
             }
         },

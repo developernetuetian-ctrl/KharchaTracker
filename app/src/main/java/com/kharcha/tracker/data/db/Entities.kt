@@ -204,4 +204,5 @@ data class ScheduledExpenseEntity(
     val scheduledAt: Long, // epoch millis
     val notified: Boolean = false,
     val isMonthly: Boolean = false,
+    val iconKey: String? = null, // widget icon chosen by the user; null = follow the category icon
 )

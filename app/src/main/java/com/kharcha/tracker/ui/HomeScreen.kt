@@ -11,6 +11,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.MoveToInbox
+import androidx.compose.material.icons.filled.Sms
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -70,160 +90,229 @@ fun periodTitle(p: Period, startDay: Int): String =
     if (startDay <= 1) p.start.month.getDisplayName(TextStyle.FULL, Locale.getDefault()) + " " + p.start.year
     else DateTimeFormatter.ofPattern("d MMM").format(p.start) + " – " + DateTimeFormatter.ofPattern("d MMM yyyy").format(p.endExclusive.minusDays(1))
 
-private val palette = listOf(0xFFB9C3FF, 0xFFFFB4A8, 0xFFC8C6C5, 0xFF7ED4A5, 0xFFFFD27D, 0xFF9AD0FF).map { Color(it) }
+private val palette = listOf(0xFF4DDCC6, 0xFFF2771C, 0xFFFFB95C, 0xFF62E58B, 0xFF9AD0FF, 0xFFFFB4A8).map { Color(it) }
 
 @Composable
 fun HomeScreen(onRoute: (Route) -> Unit, onTab: (Int) -> Unit, onTx: (Long) -> Unit, vm: HomeViewModel = hiltViewModel()) {
     val s by vm.state.collectAsState()
     var menu by remember { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
     val title = periodTitle(s.period, s.period.start.dayOfMonth)
     val cs = MaterialTheme.colorScheme
+    val today = java.time.LocalDate.now()
+    val last = minOf(today, s.period.endExclusive.minusDays(1))
+    val range = DateTimeFormatter.ofPattern("MMM d").format(s.period.start) + " – " +
+        (if (last.month == s.period.start.month) last.dayOfMonth.toString() else DateTimeFormatter.ofPattern("MMM d").format(last))
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
         // ---- top bar
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.Menu, "Menu") }
+                RoundIconButton(Icons.Filled.Menu, "Menu") { menu = true }
                 DropdownMenu(menu, { menu = false }) {
                     listOf("Pending inbox" to Route.Pending, "Rules & beneficiaries" to Route.Rules, "Budgets" to Route.Budgets, "Cash tracker" to Route.Cash,
                         "Reconciliation" to Route.Recon, "Export & share" to Route.Export, "Backup & restore" to Route.Backup)
                         .forEach { (l, r) -> DropdownMenuItem(text = { Text(l) }, onClick = { menu = false; onRoute(r) }) }
                 }
             }
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(start = 8.dp))
-            IconButton(onClick = { onRoute(Route.Pending) }) {
-                BadgedBox(badge = { if (s.pending + s.unparsed > 0) Badge { Text("${s.pending + s.unparsed}") } }) { Icon(Icons.Filled.Notifications, "Pending") }
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 12.dp))
+            val badge = s.pending + s.unparsed
+            Box {
+                RoundIconButton(Icons.Filled.Notifications, "Pending") { onRoute(Route.Pending) }
+                if (badge > 0) Text(if (badge > 99) "99+" else "$badge", color = cs.onTertiary, fontSize = 8.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-8).dp).background(cs.tertiary, CircleShape).padding(horizontal = 5.dp, vertical = 1.dp))
             }
-            IconButton(onClick = { onTab(3) }) { Icon(Icons.Filled.Settings, "Settings") }
+            Spacer(Modifier.width(8.dp))
+            RoundIconButton(Icons.Filled.Settings, "Settings") { onTab(3) }
         }
+        HorizontalDivider(color = cs.outlineVariant)
 
-        Column {
-            Caption("This period", cs.tertiary)
-            Text("$title Dashboard", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-        }
-
-        // ---- hero
-        val change = if (s.prevSpent > 0) ((s.spent - s.prevSpent) * 100 / s.prevSpent).toInt() else null
-        Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = Color.Transparent)) {
-            Column(Modifier.background(Brush.verticalGradient(listOf(HeroGradientTop, HeroGradientBottom))).padding(24.dp)) {
-                Text("Total spent this period", color = HeroInk.copy(alpha = 0.7f))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(Money.format(s.spent), color = HeroInk, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold)
-                    change?.let { Text("  ${if (it >= 0) "↗" else "↘"} ${kotlin.math.abs(it)}%", color = Color(0xFFB3261E), fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp)) }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    Caption("This period", cs.primary)
+                    Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
                 }
-                Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = { onTab(2) }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF111111), contentColor = Color.White)) { Text("View Report") }
-                    Button(onClick = { onTab(1) }, colors = ButtonDefaults.buttonColors(containerColor = Color.Black.copy(alpha = 0.12f), contentColor = HeroInk)) { Text("Details") }
+                Row(Modifier.padding(bottom = 6.dp).clip(CircleShape).background(cs.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.CalendarToday, null, Modifier.size(13.dp), tint = cs.onSurfaceVariant)
+                    Text("  $range", fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 }
             }
-        }
 
-        // ---- manual vs SMS
-        StatCard("Manual expenses", Money.format(s.manual), Icons.Filled.Edit, cs.errorContainer, cs.onErrorContainer)
-        StatCard("SMS-tracked", Money.format(s.sms), Icons.Filled.Notifications, cs.primaryContainer, cs.onPrimaryContainer)
-
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.weight(1f)) { SurfaceCard { Caption("Income"); Text(Money.format(s.income), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) } }
-            Box(Modifier.weight(1f)) {
-                SurfaceCard {
-                    Caption("Net saved")
-                    val net = s.income - s.spent
-                    Text(Money.format(net), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = if (net < 0) cs.error else cs.onSurface)
-                }
-            }
-        }
-
-        if (s.pending + s.unparsed > 0) {
-            SurfaceCard(Modifier.clickable { onRoute(Route.Pending) }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Caption("Pending inbox", cs.tertiary)
-                        Text("${s.pending} to categorize" + if (s.unparsed > 0) ", ${s.unparsed} unparsed" else "", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    }
-                    TextButton(onClick = { onRoute(Route.Pending) }) { Text("Open") }
-                }
-            }
-        }
-
-        // ---- distribution
-        SurfaceCard {
-            Text("Spending Distribution", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                val top = s.headSpends.take(3)
-                val other = s.headSpends.drop(3).sumOf { it.amount }
-                val slices = top.mapIndexed { i, h -> Slice(h.head?.name ?: "Uncategorized", h.amount, h.head?.colorArgb?.toColor() ?: palette[i % palette.size]) } +
-                    listOfNotNull(if (other > 0) Slice("Other", other, cs.surfaceContainerHighest) else null)
-                Donut(slices, compactMoney(s.spent), "Total")
-                Box(Modifier.padding(top = 16.dp)) { Legend(slices) }
-            }
-        }
-
-        // ---- category breakdown
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Category Breakdown", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            TextButton(onClick = { onTab(2) }) { Text("View All") }
-        }
-        if (s.headSpends.isEmpty()) Text("No spending yet this period.", color = cs.onSurfaceVariant)
-        s.headSpends.take(4).forEach { h ->
-            SurfaceCard(Modifier.clickable { onRoute(Route.HeadDrill(h.head?.id)) }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconTile(iconFor(h.head?.icon ?: "category"), h.head?.colorArgb?.toColor() ?: cs.primary, size = 48.dp)
-                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                        Text(h.head?.name ?: "Uncategorized", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                        if (h.subNames.isNotEmpty()) Text(h.subNames, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(Money.format(h.amount), fontWeight = FontWeight.Bold)
-                        if (h.prev > 0) {
-                            val p = ((h.amount - h.prev) * 100 / h.prev).toInt()
-                            Text("${if (p >= 0) "+" else ""}$p% vs last", color = if (p > 0) cs.tertiary else cs.primary, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.End)
+            // ---- hero
+            val change = if (s.prevSpent > 0) ((s.spent - s.prevSpent) * 100 / s.prevSpent).toInt() else null
+            SurfaceCard {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Total spent this period", Modifier.weight(1f), color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    change?.let {
+                        val up = it >= 0
+                        val c = if (up) cs.secondary else cs.primary
+                        Row(Modifier.clip(CircleShape).background(c.copy(alpha = 0.18f)).padding(horizontal = 9.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(if (up) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown, null, Modifier.size(13.dp), tint = c)
+                            Text(" ${kotlin.math.abs(it)}%", color = c, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
-            }
-        }
-
-        // ---- budgets
-        SurfaceCard {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Budgets & Planning", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Row {
-                    TextButton(onClick = { onRoute(Route.Budgets) }) { Text("Budgets") }
-                    TextButton(onClick = { onRoute(Route.Scheduled) }) { Text("Scheduled") }
-                }
-            }
-            if (s.budgets.isEmpty()) {
-                Text("No budgets set. Track your monthly limits here.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
-            }
-            s.budgets.forEach { b ->
-                    val f = if (b.limit > 0) b.spent.toFloat() / b.limit else 0f
-                    Column(Modifier.padding(vertical = 4.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(b.head.name); Text("${Money.format(b.spent)} / ${Money.format(b.limit)}", style = MaterialTheme.typography.bodySmall)
-                        }
-                        ProgressBar(f, if (f >= 1f) cs.error else if (f >= 0.8f) cs.tertiary else cs.primary)
+                Text(Money.format(s.spent), fontSize = 34.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp, modifier = Modifier.padding(top = 6.dp))
+                if (s.prevSpent > 0) Text("Compared to ${Money.format(s.prevSpent)} last period", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+                Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = { onTab(2) }, Modifier.weight(1f).height(44.dp), colors = ButtonDefaults.buttonColors(containerColor = cs.primary, contentColor = cs.onPrimary)) {
+                        Icon(Icons.Filled.BarChart, null, Modifier.size(18.dp)); Text("  View report", fontWeight = FontWeight.SemiBold)
+                    }
+                    Button(onClick = { onTab(1) }, Modifier.weight(1f).height(44.dp), colors = ButtonDefaults.buttonColors(containerColor = cs.surfaceContainerHigh, contentColor = cs.onSurface)) {
+                        Text("Details", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
 
-        // ---- latest
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Latest Transactions", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            TextButton(onClick = { onTab(1) }) { Text("History") }
+            // ---- sms / net saved
+            val net = s.income - s.spent
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.weight(1f)) { StatCard("SMS-tracked", Money.format(s.sms), "Manual: ${Money.format(s.manual)}", Icons.Filled.Sms, cs.primary, cs.onSurface) }
+                Box(Modifier.weight(1f)) { StatCard("Net saved", Money.format(net), "Income: ${Money.format(s.income)}", Icons.Filled.AccountBalanceWallet, cs.error, if (net < 0) cs.error else cs.income) }
+            }
+
+            if (s.pending + s.unparsed > 0) {
+                SurfaceCard(Modifier.clickable { onRoute(Route.Pending) }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(cs.tertiary), contentAlignment = Alignment.Center) { Icon(Icons.Filled.MoveToInbox, null, tint = cs.onTertiary) }
+                        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                            Text("Pending inbox", fontWeight = FontWeight.SemiBold)
+                            Text("${s.pending} to categorize" + if (s.unparsed > 0) ", ${s.unparsed} unparsed" else "", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Text("Open", color = cs.primary, fontWeight = FontWeight.SemiBold)
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = cs.primary, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+
+            // ---- tabs
+            HomeTabs(listOf("Categories", "Budgets", "Activity"), tab) { tab = it }
+
+            when (tab) {
+                0 -> CategoriesTab(s, onRoute, onTab)
+                1 -> BudgetsTab(s, onRoute)
+                else -> ActivityTab(s, onTab, onTx)
+            }
+            Box(Modifier.size(72.dp)) // room for the FAB
         }
-        s.latest.forEach { TxRow(it, s.heads, s.subs) { onTx(it.tx.id) } }
-        Box(Modifier.size(72.dp)) // room for the FAB
     }
 }
 
 @Composable
-private fun StatCard(label: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector, container: Color, onContainer: Color) {
-    SurfaceCard {
-        Box(Modifier.size(44.dp).background(container, MaterialTheme.shapes.small), contentAlignment = Alignment.Center) { Icon(icon, null, tint = onContainer) }
-        Column(Modifier.padding(top = 14.dp)) {
-            Caption(label, MaterialTheme.colorScheme.tertiary.takeIf { label.startsWith("Manual") } ?: MaterialTheme.colorScheme.primary)
-            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+private fun RoundIconButton(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, onClick: () -> Unit) {
+    Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, desc, Modifier.size(18.dp))
+    }
+}
+
+@Composable
+private fun HomeTabs(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(cs.surfaceContainer).border(1.dp, cs.outlineVariant, RoundedCornerShape(16.dp)).padding(4.dp)) {
+        labels.forEachIndexed { i, l ->
+            val on = i == selected
+            Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(if (on) cs.primary else Color.Transparent).clickable { onSelect(i) }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                Text(l, color = if (on) cs.onPrimary else cs.onSurfaceVariant, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, fontSize = 14.sp)
+            }
         }
+    }
+}
+
+@Composable
+private fun CategoriesTab(s: HomeState, onRoute: (Route) -> Unit, onTab: (Int) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        SurfaceCard {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Spending distribution", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                Text("${s.headSpends.size} groups", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+            Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                val top = s.headSpends.take(3)
+                val other = s.headSpends.drop(3).sumOf { it.amount }
+                val slices = top.mapIndexed { i, h -> Slice(h.head?.name ?: "Uncategorized", h.amount, palette[i % palette.size]) } +
+                    listOfNotNull(if (other > 0) Slice("Other", other, cs.surfaceContainerHighest) else null)
+                Donut(slices, compactMoney(s.spent), "Total")
+                Box(Modifier.padding(top = 18.dp)) { Legend(slices) }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Category breakdown", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("View all", color = cs.primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.clickable { onTab(2) })
+        }
+        if (s.headSpends.isEmpty()) Text("No spending yet this period.", color = cs.onSurfaceVariant)
+        s.headSpends.take(6).forEach { h ->
+            SurfaceCard(Modifier.clickable { onRoute(Route.HeadDrill(h.head?.id)) }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconTile(iconFor(h.head?.icon ?: "category"), h.head?.colorArgb?.toColor() ?: cs.primary, size = 40.dp)
+                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                        Text(h.head?.name ?: "Uncategorized", fontWeight = FontWeight.SemiBold)
+                        Text(if (h.subNames.isNotEmpty()) h.subNames else "Needs triage", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(Money.format(h.amount), fontWeight = FontWeight.SemiBold)
+                        if (h.prev > 0) {
+                            val p = ((h.amount - h.prev) * 100 / h.prev).toInt()
+                            Text("${if (p >= 0) "+" else ""}$p% vs last", color = if (p > 0) cs.secondary else cs.primary, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.End)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BudgetsTab(s: HomeState, onRoute: (Route) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = { onRoute(Route.Budgets) }, Modifier.weight(1f)) { Text("Manage budgets") }
+            OutlinedButton(onClick = { onRoute(Route.Scheduled) }, Modifier.weight(1f)) { Text("Scheduled") }
+        }
+        if (s.budgets.isEmpty()) SurfaceCard { Text("No budgets set. Track your monthly limits here.", color = cs.onSurfaceVariant) }
+        s.budgets.forEach { b ->
+            val f = if (b.limit > 0) b.spent.toFloat() / b.limit else 0f
+            val c = if (f >= 1f) cs.error else if (f >= 0.8f) cs.secondary else cs.primary
+            SurfaceCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconTile(iconFor(b.head.icon), b.head.colorArgb.toColor(), size = 40.dp)
+                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                        Text(b.head.name, fontWeight = FontWeight.SemiBold)
+                        Text("${Money.format(b.spent)} of ${Money.format(b.limit)}", color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text("${(f * 100).toInt()}%", color = c, fontWeight = FontWeight.Bold)
+                }
+                Box(Modifier.padding(top = 12.dp)) { ProgressBar(f, c) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActivityTab(s: HomeState, onTab: (Int) -> Unit, onTx: (Long) -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Latest transactions", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("History", color = cs.primary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.clickable { onTab(1) })
+        }
+        if (s.latest.isEmpty()) Text("No transactions yet.", color = cs.onSurfaceVariant)
+        s.latest.forEach { TxRow(it, s.heads, s.subs) { onTx(it.tx.id) } }
+    }
+}
+
+@Composable
+private fun StatCard(label: String, value: String, sub: String, icon: androidx.compose.ui.graphics.vector.ImageVector, iconTint: Color, valueColor: Color) {
+    val cs = MaterialTheme.colorScheme
+    SurfaceCard {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(label.uppercase(), Modifier.weight(1f), color = cs.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, maxLines = 1)
+            Icon(icon, null, Modifier.size(16.dp), tint = iconTint)
+        }
+        Text(value, color = valueColor, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.padding(top = 10.dp))
+        Text(sub, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
     }
 }
 

@@ -73,8 +73,8 @@ fun StatsScreen(onRoute: (Route) -> Unit, vm: StatsViewModel = hiltViewModel()) 
             if (over.isNotEmpty()) Text("Bringing these back to average would save ${Money.format(over.sumOf { it.third })}.", Modifier.padding(top = 6.dp), fontWeight = FontWeight.SemiBold)
             if (newHeads.isNotEmpty()) Text("No history for: ${newHeads.joinToString { headName(it.first) }}", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
             if (under.isNotEmpty()) {
-                Text("Doing better than usual", Modifier.padding(top = 10.dp), style = MaterialTheme.typography.labelLarge, color = Color(0xFF7ED4A5))
-                under.forEach { (id, v, d) -> BarRow("▼ ${headName(id)}", -d, -(under.first().third), Color(0xFF7ED4A5), "${Money.format(d)}  (${Money.format(v)})") }
+                Text("Doing better than usual", Modifier.padding(top = 10.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.income)
+                under.forEach { (id, v, d) -> BarRow("▼ ${headName(id)}", -d, -(under.first().third), MaterialTheme.colorScheme.income, "${Money.format(d)}  (${Money.format(v)})") }
             }
         }
 
@@ -83,9 +83,9 @@ fun StatsScreen(onRoute: (Route) -> Unit, vm: StatsViewModel = hiltViewModel()) 
             Text("Income vs spending", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             val h = s.history
             val mf = DateTimeFormatter.ofPattern("MMM")
-            GroupedBars(h.map { it.start.format(mf) }, listOf(h.map { it.income }, h.map { it.spent }), listOf(Color(0xFF7ED4A5), cs.primary), Modifier.padding(top = 10.dp), highlight = h.lastIndex)
+            GroupedBars(h.map { it.start.format(mf) }, listOf(h.map { it.income }, h.map { it.spent }), listOf(MaterialTheme.colorScheme.income, cs.primary), Modifier.padding(top = 10.dp), highlight = h.lastIndex)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(top = 6.dp)) {
-                Text("■ Income", color = Color(0xFF7ED4A5), style = MaterialTheme.typography.labelSmall)
+                Text("■ Income", color = MaterialTheme.colorScheme.income, style = MaterialTheme.typography.labelSmall)
                 Text("■ Spending", color = cs.primary, style = MaterialTheme.typography.labelSmall)
             }
             val avgSpent = h.dropLast(1).filter { it.spent > 0 }.let { l -> if (l.isEmpty()) 0L else l.sumOf { it.spent } / l.size }

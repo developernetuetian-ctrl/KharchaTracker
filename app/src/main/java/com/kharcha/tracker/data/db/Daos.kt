@@ -240,6 +240,9 @@ interface ScheduledExpenseDao {
     @Query("SELECT * FROM scheduled_expenses WHERE isMonthly = 1 AND notified = 1 AND scheduledAt <= :now")
     suspend fun getPaidMonthlyDue(now: Long): List<ScheduledExpenseEntity>
 
+    @Query("UPDATE scheduled_expenses SET notified = 0 WHERE isMonthly = 1")
+    suspend fun resetRecurringUnpaid()
+
     @Insert
     suspend fun insert(se: ScheduledExpenseEntity): Long
 

@@ -25,7 +25,7 @@ class ScheduledExpenseViewModel @Inject constructor(
     val heads = db.categoryDao().observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    fun schedule(amountMinor: Long, categoryId: Long?, note: String?, scheduledAt: Long, isMonthly: Boolean = false, notified: Boolean = false, id: Long = 0) {
+    fun schedule(amountMinor: Long, categoryId: Long?, note: String?, scheduledAt: Long, isMonthly: Boolean = false, notified: Boolean = false, id: Long = 0, iconKey: String? = null) {
         viewModelScope.launch {
             val entity = ScheduledExpenseEntity(
                 id = id,
@@ -34,7 +34,8 @@ class ScheduledExpenseViewModel @Inject constructor(
                 note = note,
                 scheduledAt = scheduledAt,
                 isMonthly = isMonthly,
-                notified = notified
+                notified = notified,
+                iconKey = iconKey
             )
             if (id == 0L) {
                 db.scheduledExpenseDao().insert(entity)

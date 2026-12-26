@@ -6,7 +6,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    version = 5,
+    version = 6,
     exportSchema = true,
     entities = [
         RawSmsEntity::class, SenderConfigEntity::class, ParserRuleEntity::class,
@@ -55,5 +55,10 @@ object Migrations {
             db.execSQL("ALTER TABLE scheduled_expenses ADD COLUMN isMonthly INTEGER NOT NULL DEFAULT 0")
         }
     }
-    val ALL: Array<Migration> = arrayOf(V1_2, V2_3, V3_4, V4_5)
+    private val V5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE scheduled_expenses ADD COLUMN iconKey TEXT")
+        }
+    }
+    val ALL: Array<Migration> = arrayOf(V1_2, V2_3, V3_4, V4_5, V5_6)
 }

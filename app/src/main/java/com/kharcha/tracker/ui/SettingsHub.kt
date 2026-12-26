@@ -64,6 +64,13 @@ fun SettingsScreen2(mainVm: MainViewModel, onRoute: (Route) -> Unit, vm: Setting
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("system" to "System", "light" to "Light", "dark" to "Dark").forEach { (k, l) -> FilterChip(theme == k, { vm.prefs.setTheme(k) }, label = { Text(l) }) }
             }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                val dynamic by vm.prefs.dynamicColor.collectAsState()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Dynamic color (wallpaper)", Modifier.weight(1f))
+                    Switch(dynamic, { vm.prefs.setDynamicColor(it) })
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Month starts on day", Modifier.weight(1f))
                 TextButton(onClick = { vm.prefs.setMonthStartDay(startDay - 1) }, enabled = startDay > 1) { Text("−") }
